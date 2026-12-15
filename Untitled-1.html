@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brew & Sip — Quản lý bán hàng đồ uống</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --surface: #ffffff;
+      --surface-soft: #faf8f5;
+      --ink: #1e1916;
+      --muted: #6b625b;
+      --border: #e6dfd5;
+      --brand: #9a4e1c;
+      --brand-dark: #753810;
+      --brand-soft: #fdf2e9;
+      --ok: #1b6b43;
+      --ok-bg: #e7f6ee;
+      --warn: #8a5300;
+      --warn-bg: #fff5e0;
+      --danger: #a62626;
+      --danger-bg: #fdeaea;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(30, 25, 22, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+
+    .role-switch {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .role-btn.active {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(154, 78, 28, 0.25);
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .page-head h1 {
+      margin: 0;
+      font-size: 1.55rem;
+    }
+
+    .page-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* User layout */
+    .user-layout {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand-dark);
+      font-weight: 600;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .drink-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drink-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drink-emoji {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+
+    .cat-tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-weight: 600;
+    }
+
+    .drink-name {
+      margin: 6px 0 2px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .drink-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .drink-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .price {
+      font-weight: 700;
+      color: var(--brand-dark);
+      font-size: 0.98rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #f8d4d4;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-box button {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 14px 0;
+    }
+
+    /* Admin layout */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+
+    .admin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .st-pending { background: var(--warn-bg); color: var(--warn); }
+    .st-done { background: var(--ok-bg); color: var(--ok); }
+    .st-cancel { background: var(--danger-bg); color: var(--danger); }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 14px 0;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.22s ease;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .user-layout {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🧋</div>
+      <div>Brew &amp; Sip <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">— Quản lý đồ uống</span></div>
+    </div>
+    <div class="role-switch" role="tablist" aria-label="Chuyển đổi trang">
+      <button id="role-user-btn" class="role-btn active" onclick="switchRole('user')">Trang Người dùng</button>
+      <button id="role-admin-btn" class="role-btn" onclick="switchRole('admin')">Trang Admin</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TRANG NGƯỜI DÙNG ==================== -->
+    <section id="user-view">
+      <div class="page-head">
+        <div>
+          <h1>Thực đơn đồ uống</h1>
+          <p>Chọn món yêu thích, đặt hàng nhanh và xem lại các đơn hàng bạn đã mua.</p>
+        </div>
+      </div>
+
+      <div class="user-layout">
+        <!-- Cột trái: Danh sách đồ uống -->
+        <div class="card">
+          <div class="filter-bar" id="category-chips"></div>
+          <div class="menu-grid" id="user-menu-grid"></div>
+        </div>
+
+        <!-- Cột phải: Giỏ hàng & Lịch sử đơn hàng của người dùng -->
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="card">
+            <h2 style="margin:0 0 10px;font-size:1.15rem;">Giỏ hàng của bạn</h2>
+            <div id="cart-items"></div>
+            <div class="total-row">
+              <span>Tổng thanh toán</span>
+              <span id="cart-total" style="color:var(--brand-dark);">0đ</span>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label for="cust-name">Họ tên người mua *</label>
+                <input id="cust-name" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" />
+              </div>
+              <div>
+                <label for="cust-phone">Số điện thoại *</label>
+                <input id="cust-phone" type="tel" placeholder="0901234567" />
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <label for="cust-note">Ghi chú món (đá, đường, topping...)</label>
+              <input id="cust-note" type="text" placeholder="Ít đá, 50% đường..." />
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;margin-top:14px;padding:11px;" onclick="placeOrder()">
+              Đặt mua ngay
+            </button>
+          </div>
+
+          <div class="card">
+            <h2 style="margin:0 0 10px;font-size:1.15rem;">Đơn hàng đã mua</h2>
+            <div id="user-orders-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG ADMIN ==================== -->
+    <section id="admin-view" style="display:none;">
+      <div class="page-head">
+        <div>
+          <h1>Bảng điều khiển Admin</h1>
+          <p>Theo dõi doanh thu, quản lý thực đơn, kiểm tra đơn hàng và danh sách khách hàng.</p>
+        </div>
+        <button class="btn btn-outline" onclick="resetDemoData()">Khôi phục dữ liệu mẫu</button>
+      </div>
+
+      <!-- Thống kê tổng quan -->
+      <div class="stats-grid" id="admin-stats"></div>
+
+      <!-- Các chức năng quản trị -->
+      <div class="admin-tabs">
+        <button class="tab-btn active" data-tab="orders" onclick="switchAdminTab('orders')">Quản lý đơn hàng</button>
+        <button class="tab-btn" data-tab="menu" onclick="switchAdminTab('menu')">Thêm / Xóa đồ uống</button>
+        <button class="tab-btn" data-tab="customers" onclick="switchAdminTab('customers')">Thông tin khách hàng</button>
+        <button class="tab-btn" data-tab="history" onclick="switchAdminTab('history')">Lịch sử &amp; Doanh thu</button>
+      </div>
+
+      <!-- Tab 1: Quản lý đơn hàng -->
+      <div id="tab-orders" class="card table-wrap">
+        <h2 style="margin:0 0 12px;font-size:1.15rem;">Danh sách đơn hàng</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Khách hàng</th>
+              <th>Món đã đặt</th>
+              <th>Tổng tiền</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Thêm / Xóa đồ uống -->
+      <div id="tab-menu" class="card" style="display:none;">
+        <h2 style="margin:0 0 12px;font-size:1.15rem;">Thêm đồ uống mới</h2>
+        <form id="add-drink-form" onsubmit="addDrink(event)" class="form-grid" style="margin-bottom:20px;">
+          <div>
+            <label for="drink-name">Tên đồ uống *</label>
+            <input id="drink-name" type="text" required placeholder="Ví dụ: Trà sữa ô long" />
+          </div>
+          <div>
+            <label for="drink-cat">Danh mục *</label>
+            <select id="drink-cat">
+              <option value="Cà phê">Cà phê</option>
+              <option value="Trà trái cây">Trà trái cây</option>
+              <option value="Trà sữa">Trà sữa</option>
+              <option value="Đá xay">Đá xay</option>
+            </select>
+          </div>
+          <div>
+            <label for="drink-price">Giá bán (VNĐ) *</label>
+            <input id="drink-price" type="number" min="1000" step="1000" required placeholder="35000" />
+          </div>
+          <div>
+            <label for="drink-emoji">Biểu tượng</label>
+            <input id="drink-emoji" type="text" maxlength="4" value="🥤" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label for="drink-desc">Mô tả ngắn</label>
+            <input id="drink-desc" type="text" placeholder="Hương vị đậm đà, thanh mát..." />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">+ Thêm vào thực đơn</button>
+          </div>
+        </form>
+
+        <h3 style="margin:0 0 10px;font-size:1.05rem;">Danh sách đồ uống hiện có</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Món</th>
+                <th>Danh mục</th>
+                <th>Mô tả</th>
+                <th>Giá</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody id="admin-menu-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Thông tin khách hàng -->
+      <div id="tab-customers" class="card table-wrap" style="display:none;">
+        <h2 style="margin:0 0 12px;font-size:1.15rem;">Danh sách &amp; thông tin khách hàng</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Khách hàng</th>
+              <th>Số điện thoại</th>
+              <th>Số đơn đã đặt</th>
+              <th>Tổng chi tiêu</th>
+              <th>Lần mua gần nhất</th>
+            </tr>
+          </thead>
+          <tbody id="admin-customers-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 4: Lịch sử mua hàng & Doanh thu -->
+      <div id="tab-history" class="card" style="display:none;">
+        <h2 style="margin:0 0 12px;font-size:1.15rem;">Lịch sử giao dịch &amp; phân bổ doanh thu theo món</h2>
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Đồ uống</th>
+                <th>Danh mục</th>
+                <th>Số ly đã bán (đơn hoàn tất)</th>
+                <th>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody id="admin-revenue-body"></tbody>
+          </table>
+        </div>
+        <h3 style="margin:0 0 10px;font-size:1.05rem;">Nhật ký đơn hàng chi tiết</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Thời gian</th>
+                <th>Khách hàng (SĐT)</th>
+                <th>Chi tiết món</th>
+                <th>Giá trị</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="admin-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      menu: "drink_shop_menu_v1",
+      orders: "drink_shop_orders_v1",
+      activeCustomer: "drink_shop_customer_v1"
+    };
+
+    const DEFAULT_MENU = [
+      { id: 1, name: "Cà phê sữa đá", category: "Cà phê", price: 29000, emoji: "☕", desc: "Cà phê rang xay đậm vị kết hợp sữa đặc." },
+      { id: 2, name: "Bạc xỉu kem muối", category: "Cà phê", price: 35000, emoji: "🧂", desc: "Ngọt dịu béo nhẹ, phủ lớp kem muối mặn mà." },
+      { id: 3, name: "Trà đào cam sả", category: "Trà trái cây", price: 39000, emoji: "🍑", desc: "Trà thanh mát cùng lát đào giòn và hương sả." },
+      { id: 4, name: "Trà vải hoa hồng", category: "Trà trái cây", price: 38000, emoji: "🌺", desc: "Vị vải ngọt thanh, thơm dịu nhẹ nhàng." },
+      { id: 5, name: "Trà sữa trân châu đen", category: "Trà sữa", price: 36000, emoji: "🧋", desc: "Trà đen đậm đà kèm trân châu dẻo dai." },
+      { id: 6, name: "Matcha latte đá xay", category: "Đá xay", price: 45000, emoji: "🍵", desc: "Bột matcha xanh mịn xay mát lạnh cùng sữa tươi." }
+    ];
+
+    const DEFAULT_ORDERS = [
+      {
+        id: "DH1001",
+        customerName: "Trần Thu Hà",
+        phone: "0912345678",
+        note: "Ít đá",
+        createdAt: "2026-12-03 09:15",
+        status: "Hoàn tất",
+        items: [
+          { drinkId: 1, name: "Cà phê sữa đá", category: "Cà phê", price: 29000, qty: 2 }
+        ]
+      },
+      {
+        id: "DH1002",
+        customerName: "Lê Hoàng Nam",
+        phone: "0987654321",
+        note: "Thêm nhiều đào",
+        createdAt: "2026-12-03 14:40",
+        status: "Hoàn tất",
+        items: [
+          { drinkId: 3, name: "Trà đào cam sả", category: "Trà trái cây", price: 39000, qty: 1 },
+          { drinkId: 5, name: "Trà sữa trân châu đen", category: "Trà sữa", price: 36000, qty: 1 }
+        ]
+      },
+      {
+        id: "DH1003",
+        customerName: "Phạm Gia Huy",
+        phone: "0909888777",
+        note: "",
+        createdAt: "2026-12-04 10:05",
+        status: "Chờ xử lý",
+        items: [
+          { drinkId: 6, name: "Matcha latte đá xay", category: "Đá xay", price: 45000, qty: 2 }
+        ]
+      }
+    ];
+
+    let menu = loadData(STORAGE_KEYS.menu, DEFAULT_MENU);
+    let orders = loadData(STORAGE_KEYS.orders, DEFAULT_ORDERS);
+    let cart = [];
+    let selectedCategory = "Tất cả";
+    let currentAdminTab = "orders";
+
+    function loadData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredClone(fallback);
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
+
+    function saveAll() {
+      localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menu));
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+    }
+
+    function formatVND(num) {
+      return Number(num || 0).toLocaleString("vi-VN") + "đ";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function switchRole(role) {
+      const isUser = role === "user";
+      document.getElementById("user-view").style.display = isUser ? "block" : "none";
+      document.getElementById("admin-view").style.display = isUser ? "none" : "block";
+      document.getElementById("role-user-btn").classList.toggle("active", isUser);
+      document.getElementById("role-admin-btn").classList.toggle("active", !isUser);
+      if (isUser) {
+        renderUserPage();
+      } else {
+        renderAdminPage();
+      }
+    }
+
+    /* ---------------- NGƯỜI DÙNG ---------------- */
+    function renderUserPage() {
+      const savedCust = loadData(STORAGE_KEYS.activeCustomer, { name: "", phone: "" });
+      const nameInput = document.getElementById("cust-name");
+      const phoneInput = document.getElementById("cust-phone");
+      if (!nameInput.value && savedCust.name) nameInput.value = savedCust.name;
+      if (!phoneInput.value && savedCust.phone) phoneInput.value = savedCust.phone;
+
+      renderCategories();
+      renderUserMenu();
+      renderCart();
+      renderUserOrders();
+    }
+
+    function renderCategories() {
+      const cats = ["Tất cả", ...new Set(menu.map(d => d.category))];
+      if (!cats.includes(selectedCategory)) selectedCategory = "Tất cả";
+      const wrap = document.getElementById("category-chips");
+      wrap.innerHTML = cats.map(c =>
+        `<button class="chip ${c === selectedCategory ? "active" : ""}" onclick="selectCategory('${escapeHtml(c)}')">${escapeHtml(c)}</button>`
+      ).join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderUserMenu();
+    }
+
+    function renderUserMenu() {
+      const grid = document.getElementById("user-menu-grid");
+      const list = selectedCategory === "Tất cả"
+        ? menu
+        : menu.filter(d => d.category === selectedCategory);
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-msg">Chưa có đồ uống nào trong danh mục này.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(d => `
+        <div class="drink-card">
+          <div>
+            <div class="drink-top">
+              <span class="drink-emoji">${escapeHtml(d.emoji || "🥤")}</span>
+              <span class="cat-tag">${escapeHtml(d.category)}</span>
+            </div>
+            <div class="drink-name">${escapeHtml(d.name)}</div>
+            <p class="drink-desc">${escapeHtml(d.desc || "Đồ uống pha chế tươi mới.")}</p>
+          </div>
+          <div class="drink-bottom">
+            <span class="price">${formatVND(d.price)}</span>
+            <button class="btn btn-primary btn-sm" onclick="addToCart(${d.id})">+ Chọn</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(drinkId) {
+      const drink = menu.find(d => d.id === drinkId);
+      if (!drink) return;
+      const found = cart.find(item => item.drinkId === drinkId);
+      if (found) {
+        found.qty += 1;
+      } else {
+        cart.push({
+          drinkId: drink.id,
+          name: drink.name,
+          category: drink.category,
+          price: drink.price,
+          qty: 1
+        });
+      }
+      renderCart();
+      showToast(`Đã thêm "${drink.name}" vào giỏ`);
+    }
+
+    function changeQty(drinkId, delta) {
+      const idx = cart.findIndex(i => i.drinkId === drinkId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = document.getElementById("cart-items");
+      if (!cart.length) {
+        box.innerHTML = `<div class="empty-msg">Giỏ hàng đang trống. Hãy chọn đồ uống bên cạnh.</div>`;
+        document.getElementById("cart-total").textContent = formatVND(0);
+        return;
+      }
+
+      box.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <div style="font-weight:600;font-size:0.92rem;">${escapeHtml(item.name)}</div>
+            <div style="font-size:0.82rem;color:var(--muted);">${formatVND(item.price)} / món</div>
+          </div>
+          <div class="qty-box">
+            <button onclick="changeQty(${item.drinkId}, -1)">-</button>
+            <span style="min-width:20px;text-align:center;font-weight:600;">${item.qty}</span>
+            <button onclick="changeQty(${item.drinkId}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      document.getElementById("cart-total").textContent = formatVND(total);
+    }
+
+    function placeOrder() {
+      const name = document.getElementById("cust-name").value.trim();
+      const phone = document.getElementById("cust-phone").value.trim();
+      const note = document.getElementById("cust-note").value.trim();
+
+      if (!cart.length) {
+        showToast("Vui lòng chọn ít nhất một đồ uống!");
+        return;
+      }
+      if (!name || !phone) {
+        showToast("Vui lòng nhập họ tên và số điện thoại!");
+        return;
+      }
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+      const newOrder = {
+        id: "DH" + Math.floor(1000 + Math.random() * 9000),
+        customerName: name,
+        phone,
+        note,
+        createdAt: timeStr,
+        status: "Chờ xử lý",
+        items: structuredClone(cart)
+      };
+
+      orders.unshift(newOrder);
+      localStorage.setItem(STORAGE_KEYS.activeCustomer, JSON.stringify({ name, phone }));
+      saveAll();
+
+      cart = [];
+      document.getElementById("cust-note").value = "";
+      renderCart();
+      renderUserOrders();
+      showToast(`Đặt hàng thành công! Mã đơn: ${newOrder.id}`);
+    }
+
+    function renderUserOrders() {
+      const phone = document.getElementById("cust-phone").value.trim();
+      const savedCust = loadData(STORAGE_KEYS.activeCustomer, { phone: "" });
+      const activePhone = phone || savedCust.phone;
+
+      const userOrders = activePhone
+        ? orders.filter(o => o.phone === activePhone)
+        : orders.slice(0, 3);
+
+      const box = document.getElementById("user-orders-list");
+      if (!userOrders.length) {
+        box.innerHTML = `<div class="empty-msg">Bạn chưa có đơn hàng nào được lưu.</div>`;
+        return;
+      }
+
+      box.innerHTML = userOrders.map(o => {
+        const total = o.items.reduce((s, i) => s + i.price * i.qty, 0);
+        const itemsText = o.items.map(i => `${i.name} x${i.qty}`).join(", ");
+        return `
+          <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>#${escapeHtml(o.id)}</strong>
+              <span class="status ${statusClass(o.status)}">${escapeHtml(o.status)}</span>
+            </div>
+            <div style="font-size:0.86rem;margin:4px 0;">${escapeHtml(itemsText)}</div>
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--muted);">
+              <span>${escapeHtml(o.createdAt)}</span>
+              <strong style="color:var(--ink);">${formatVND(total)}</strong>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ---------------- ADMIN ---------------- */
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      ["orders", "menu", "customers", "history"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = t === tab ? "block" : "none";
+      });
+      renderAdminPage();
+    }
+
+    function renderAdminPage() {
+      renderAdminStats();
+      if (currentAdminTab === "orders") renderAdminOrders();
+      if (currentAdminTab === "menu") renderAdminMenu();
+      if (currentAdminTab === "customers") renderAdminCustomers();
+      if (currentAdminTab === "history") renderAdminHistory();
+    }
+
+    function orderTotal(o) {
+      return o.items.reduce((s, i) => s + i.price * i.qty, 0);
+    }
+
+    function renderAdminStats() {
+      const completed = orders.filter(o => o.status === "Hoàn tất");
+      const revenue = completed.reduce((s, o) => s + orderTotal(o), 0);
+      const pendingCount = orders.filter(o => o.status === "Chờ xử lý").length;
+      const uniquePhones = new Set(orders.map(o => o.phone));
+
+      document.getElementById("admin-stats").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Doanh thu (đơn hoàn tất)</div>
+          <div class="stat-val" style="color:var(--ok);">${formatVND(revenue)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng số đơn hàng</div>
+          <div class="stat-val">${orders.length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Đơn chờ xử lý</div>
+          <div class="stat-val" style="color:var(--warn);">${pendingCount}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Khách hàng &amp; Mặt hàng</div>
+          <div class="stat-val">${uniquePhones.size} KH / ${menu.length} món</div>
+        </div>
+      `;
+    }
+
+    function renderAdminOrders() {
+      const tbody = document.getElementById("admin-orders-body");
+      if (!orders.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">Chưa có đơn hàng nào.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => {
+        const summary = o.items.map(i => `${i.name} (x${i.qty})`).join(", ");
+        return `
+          <tr>
+            <td><strong>#${escapeHtml(o.id)}</strong></td>
+            <td>
+              <div style="font-weight:600;">${escapeHtml(o.customerName)}</div>
+              <div style="font-size:0.8rem;color:var(--muted);">${escapeHtml(o.phone)}</div>
+            </td>
+            <td>
+              <div>${escapeHtml(summary)}</div>
+              ${o.note ? `<div style="font-size:0.8rem;color:var(--muted);">Ghi chú: ${escapeHtml(o.note)}</div>` : ""}
+            </td>
+            <td><strong>${formatVND(orderTotal(o))}</strong></td>
+            <td style="font-size:0.84rem;color:var(--muted);">${escapeHtml(o.createdAt)}</td>
+            <td><span class="status ${statusClass(o.status)}">${escapeHtml(o.status)}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${o.status !== "Hoàn tất" ? `<button class="btn btn-primary btn-sm" onclick="updateOrderStatus('${o.id}', 'Hoàn tất')">Hoàn tất</button>` : ""}
+                ${o.status !== "Đã hủy" ? `<button class="btn btn-danger btn-sm" onclick="updateOrderStatus('${o.id}', 'Đã hủy')">Hủy</button>` : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateOrderStatus(orderId, status) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = status;
+      saveAll();
+      renderAdminPage();
+      showToast(`Đơn #${orderId} chuyển sang "${status}"`);
+    }
+
+    function addDrink(e) {
+      e.preventDefault();
+      const name = document.getElementById("drink-name").value.trim();
+      const category = document.getElementById("drink-cat").value;
+      const price = Number(document.getElementById("drink-price").value);
+      const emoji = document.getElementById("drink-emoji").value.trim() || "🥤";
+      const desc = document.getElementById("drink-desc").value.trim();
+
+      if (!name || !price || price < 1000) return;
+
+      const nextId = menu.length ? Math.max(...menu.map(d => d.id)) + 1 : 1;
+      menu.push({ id: nextId, name, category, price, emoji, desc });
+      saveAll();
+      e.target.reset();
+      document.getElementById("drink-emoji").value = "🥤";
+      renderAdminPage();
+      showToast(`Đã thêm món "${name}"`);
+    }
+
+    function deleteDrink(drinkId) {
+      const target = menu.find(d => d.id === drinkId);
+      if (!target) return;
+      menu = menu.filter(d => d.id !== drinkId);
+      saveAll();
+      renderAdminPage();
+      showToast(`Đã xóa món "${target.name}"`);
+    }
+
+    function renderAdminMenu() {
+      const tbody = document.getElementById("admin-menu-body");
+      if (!menu.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">Thực đơn đang trống.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = menu.map(d => `
+        <tr>
+          <td><strong>${escapeHtml(d.emoji || "🥤")} ${escapeHtml(d.name)}</strong></td>
+          <td><span class="cat-tag">${escapeHtml(d.category)}</span></td>
+          <td style="color:var(--muted);">${escapeHtml(d.desc || "—")}</td>
+          <td><strong>${formatVND(d.price)}</strong></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteDrink(${d.id})">Xóa</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAdminCustomers() {
+      const map = new Map();
+      orders.forEach(o => {
+        const key = o.phone;
+        if (!map.has(key)) {
+          map.set(key, {
+            name: o.customerName,
+            phone: o.phone,
+            orderCount: 0,
+            spent: 0,
+            lastOrder: o.createdAt
+          });
+        }
+        const c = map.get(key);
+        c.name = o.customerName;
+        c.orderCount += 1;
+        if (o.status !== "Đã hủy") c.spent += orderTotal(o);
+        if (o.createdAt > c.lastOrder) c.lastOrder = o.createdAt;
+      });
+
+      const customers = [...map.values()];
+      const tbody = document.getElementById("admin-customers-body");
+      if (!customers.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">Chưa có dữ liệu khách hàng.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${escapeHtml(c.phone)}</td>
+          <td>${c.orderCount} đơn</td>
+          <td><strong>${formatVND(c.spent)}</strong></td>
+          <td style="color:var(--muted);">${escapeHtml(c.lastOrder)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAdminHistory() {
+      const statsMap = new Map();
+      menu.forEach(d => {
+        statsMap.set(d.name, { name: d.name, category: d.category, qty: 0, revenue: 0 });
+      });
+
+      orders.filter(o => o.status === "Hoàn tất").forEach(o => {
+        o.items.forEach(i => {
+          if (!statsMap.has(i.name)) {
+            statsMap.set(i.name, { name: i.name, category: i.category || "Khác", qty: 0, revenue: 0 });
+          }
+          const s = statsMap.get(i.name);
+          s.qty += i.qty;
+          s.revenue += i.price * i.qty;
+        });
+      });
+
+      document.getElementById("admin-revenue-body").innerHTML = [...statsMap.values()].map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(s.category)}</td>
+          <td>${s.qty}</td>
+          <td><strong>${formatVND(s.revenue)}</strong></td>
+        </tr>
+      `).join("");
+
+      const histBody = document.getElementById("admin-history-body");
+      if (!orders.length) {
+        histBody.innerHTML = `<tr><td colspan="6" class="empty-msg">Chưa có lịch sử đơn hàng.</td></tr>`;
+        return;
+      }
+
+      histBody.innerHTML = orders.map(o => `
+        <tr>
+          <td><strong>#${escapeHtml(o.id)}</strong></td>
+          <td style="font-size:0.84rem;color:var(--muted);">${escapeHtml(o.createdAt)}</td>
+          <td>${escapeHtml(o.customerName)} (${escapeHtml(o.phone)})</td>
+          <td>${escapeHtml(o.items.map(i => `${i.name} x${i.qty}`).join(", "))}</td>
+          <td><strong>${formatVND(orderTotal(o))}</strong></td>
+          <td><span class="status ${statusClass(o.status)}">${escapeHtml(o.status)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function statusClass(status) {
+      if (status === "Hoàn tất") return "st-done";
+      if (status === "Đã hủy") return "st-cancel";
+      return "st-pending";
+    }
+
+    function resetDemoData() {
+      menu = structuredClone(DEFAULT_MENU);
+      orders = structuredClone(DEFAULT_ORDERS);
+      cart = [];
+      saveAll();
+      renderAdminPage();
+      showToast("Đã khôi phục dữ liệu mẫu ban đầu");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    renderUserPage();
+  </script>
+</body>
+</html>
